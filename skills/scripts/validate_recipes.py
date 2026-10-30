@@ -24,13 +24,26 @@ Usage
     python skills/scripts/validate_recipes.py --reference-dir <path>
     python skills/scripts/validate_recipes.py --quiet     # errors only
 
-Without the reference material the schema-aware checks are skipped and said to
-be skipped — never silently passed.
+Column data comes from two places, in this order of preference:
+
+    investigate_schemas.json   a snapshot of the live schema endpoint
+                               (GET /api/v3.5/investigations/schemas/{table}/),
+                               keyed by the SQL name recipes use. Built by
+                               build_schema_snapshot.py. Needs no alias map and
+                               is current.
+    schema_*.md                the MCP server's static copy. It lags the API and
+                               documents tables under internal metadata names,
+                               which is why TABLE_ALIASES exists.
+
+A table present in the snapshot is read from it; any other table falls back to
+the static files. Without the reference material the schema-aware checks are
+skipped and said to be skipped — never silently passed.
 """
 
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import sys
 from dataclasses import dataclass, field
@@ -40,6 +53,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 DEFAULT_REFERENCE = (
     REPO_ROOT.parent / "vectra-ai-mcp-server" / "src" / "vectra_mcp_server" / "resources"
 )
+DEFAULT_SNAPSHOT = Path(__file__).resolve().parent / "investigate_schemas.json"
 RECIPE_DIRS = [
     REPO_ROOT / "skills" / "vectra-hunt",
     REPO_ROOT / "skills" / "vectra-investigator",
@@ -115,13 +129,28 @@ class Reference:
     functions: set[str] = field(default_factory=set)
     #: "network.ldap" -> {"attributes": True (is_array), "timestamp": False, ...}
     columns: dict[str, dict[str, bool]] = field(default_factory=dict)
+    #: SQL names read from the live-schema snapshot. These need no alias.
+    snapshot_tables: set[str] = field(default_factory=set)
+    snapshot_source: str = ""
     loaded: bool = False
 
 
-def load_reference(ref_dir: Path) -> Reference:
+def load_snapshot(ref: Reference, snapshot: Path | None) -> None:
+    """Overlay columns from the live-schema snapshot onto `ref`."""
+    if snapshot is None or not snapshot.is_file():
+        return
+    data = json.loads(snapshot.read_text())
+    for table, cols in (data.get("tables") or {}).items():
+        ref.columns[table] = dict(cols)
+        ref.snapshot_tables.add(table)
+    ref.snapshot_source = data.get("source", "")
+
+
+def load_reference(ref_dir: Path, snapshot: Path | None = None) -> Reference:
     ref = Reference()
     sql_ref = ref_dir / "sql_reference.md"
     if not sql_ref.is_file():
+        load_snapshot(ref, snapshot)
         return ref
 
     # §3.3 — every backticked identifier in the "Allowed functions" section.
@@ -148,6 +177,7 @@ def load_reference(ref_dir: Path) -> Reference:
                 key = f"{db}.{table}"
                 ref.columns.setdefault(key, {})[col.replace("[]", "")] = is_array
 
+    load_snapshot(ref, snapshot)
     ref.loaded = bool(ref.functions)
     return ref
 
@@ -235,7 +265,12 @@ def check_block(path: Path, start: int, sql: str, ref: Reference) -> list[Findin
                                f"'{t}' is not fully qualified (expected <db>.<table>._all)"))
             continue
         logical = f"{parts[0]}.{parts[1]}"
-        resolved.add(TABLE_ALIASES.get(logical, logical))
+        # A table in the live-schema snapshot is keyed by the SQL name the
+        # recipe uses, so it needs no alias. Only static-file tables do.
+        resolved.add(
+            logical if logical in ref.snapshot_tables
+            else TABLE_ALIASES.get(logical, logical)
+        )
 
     # ---- CONTAINS on a definitely-scalar expression --------------------
     # Schema-independent and therefore the stronger rule: LOWER/UPPER/TRIM
@@ -358,10 +393,13 @@ def main() -> int:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--reference-dir", type=Path, default=DEFAULT_REFERENCE,
                    help="MCP server resources dir holding sql_reference.md and schema_*.md")
+    p.add_argument("--schema-snapshot", type=Path, default=DEFAULT_SNAPSHOT,
+                   help="live-schema snapshot built by build_schema_snapshot.py; "
+                        "tables in it are read from it instead of schema_*.md")
     p.add_argument("--quiet", action="store_true", help="report errors only")
     args = p.parse_args()
 
-    ref = load_reference(args.reference_dir)
+    ref = load_reference(args.reference_dir, args.schema_snapshot)
     if not ref.loaded:
         print(f"note: reference material not found at {args.reference_dir}", file=sys.stderr)
         print("      schema-aware checks (function whitelist, CONTAINS type, columns)",
@@ -403,6 +441,12 @@ def main() -> int:
         print(f"  reference: {len(ref.functions)} allowed functions, "
               f"{len(ref.columns)} tables, "
               f"{sum(len(v) for v in ref.columns.values())} columns")
+        if ref.snapshot_tables:
+            print(f"  live-schema snapshot: {len(ref.snapshot_tables)} tables"
+                  + (f" ({ref.snapshot_source})" if ref.snapshot_source else ""))
+        else:
+            print("  live-schema snapshot: none; columns come from the static "
+                  "schema_*.md files, which lag the API")
     return 1 if errors else 0
 
 

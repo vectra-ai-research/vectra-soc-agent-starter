@@ -91,17 +91,84 @@ def _render_sql(query: str, ctx: dict[str, Any]) -> str:
     return _jinja_sql.from_string(query).render(**ctx)
 
 
+def _column_names(columns: Any) -> list[str] | None:
+    """Plain column names from a response `columns` list, or None.
+
+    The API has described columns two ways: bare strings, and
+    ``[name, [{"type": ...}, ""]]`` pairs (what ``meta.columns`` carries).
+    Duplicate names get ``_2``, ``_3`` suffixes: keyed rows cannot hold two
+    columns of one name, and overwriting one silently is the failure to avoid.
+    """
+    if not isinstance(columns, list) or not columns:
+        return None
+    names: list[str] = []
+    seen: dict[str, int] = {}
+    for col in columns:
+        if isinstance(col, str):
+            name = col
+        elif isinstance(col, (list, tuple)) and col and isinstance(col[0], str):
+            name = col[0]
+        elif isinstance(col, dict) and isinstance(col.get("name"), str):
+            name = col["name"]
+        else:
+            return None
+        seen[name] = seen.get(name, 0) + 1
+        names.append(name if seen[name] == 1 else f"{name}_{seen[name]}")
+    return names
+
+
 def _rows_from_investigation_response(resp: dict[str, Any]) -> list[dict[str, Any]]:
+    """Keyed rows from one investigation response page.
+
+    The Investigate API is moving from one object per row to one array per row,
+    with a `columns` list giving the order. Object rows pass through. Array rows
+    are zipped with the column names, so everything downstream (templates,
+    tables, charts) keeps reading ``row["field"]``.
+
+    Array rows that cannot be mapped raise instead of being dropped. Dropping
+    them is what this function used to do, and it produced reports with no rows
+    and no error.
+    """
     data = resp.get("data")
     if data is None:
         data = resp.get("results")
+    meta = resp.get("meta") if isinstance(resp.get("meta"), dict) else {}
+    results = resp.get("results") if isinstance(resp.get("results"), dict) else {}
+    if isinstance(data, dict) and isinstance(data.get("data"), list):
+        # `results: {columns, data}` layout described by the v3.5 contract.
+        results, data = data, data["data"]
     if data is None:
         return []
-    if isinstance(data, list):
-        return [r for r in data if isinstance(r, dict)]
     if isinstance(data, dict):
         return [data]
-    return []
+    if not isinstance(data, list):
+        return []
+
+    if any(isinstance(r, (list, tuple)) for r in data):
+        names = _column_names(
+            meta.get("columns") or results.get("columns") or resp.get("columns")
+        )
+        if names is None:
+            raise VectraAPIError(
+                "Investigation rows are arrays but the response has no usable "
+                "`columns` list to name them",
+                status_code=None,
+            )
+        rows: list[dict[str, Any]] = []
+        for r in data:
+            if isinstance(r, dict):
+                rows.append(r)
+            elif isinstance(r, (list, tuple)):
+                if len(r) != len(names):
+                    raise VectraAPIError(
+                        f"Investigation row has {len(r)} values but the response "
+                        f"names {len(names)} columns",
+                        status_code=None,
+                    )
+                rows.append(dict(zip(names, r)))
+        return rows
+
+    return [r for r in data if isinstance(r, dict)]
 
 
 def _num_pages(meta: dict[str, Any]) -> int:
@@ -181,7 +248,11 @@ async def _run_investigation_source(
                 if isinstance(resp, BaseException):
                     page_errors.append(f"page {page_num}: {resp}")
                     continue
-                chunk = _rows_from_investigation_response(resp)
+                try:
+                    chunk = _rows_from_investigation_response(resp)
+                except VectraAPIError as exc:
+                    page_errors.append(f"page {page_num}: {exc}")
+                    continue
                 if chunk:
                     all_rows.extend(chunk)
 

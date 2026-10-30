@@ -99,7 +99,7 @@ Then add two settings to the entry in `~/.codex/config.toml`:
 command = "vectra-ai-mcp-server"
 
 # Prompt only for tools that change tenant state. Uses each tool's read-only
-# annotation, so the 33 read-only tools run uninterrupted and the 8 mutating
+# annotation, so the 37 read-only tools run uninterrupted and the 8 mutating
 # ones ask first. Do NOT use "approve" — that auto-approves close_detections
 # and mark_detection_fixed along with everything else.
 default_tools_approval_mode = "writes"

@@ -102,7 +102,8 @@ The **Vectra MCP server** must be connected. Required tools:
 | `set_detection_workflow_state` | Propose linking detections to the external ticket that owns the work (`external_reference_id`) and setting `investigation_status` — draft only, human-in-the-loop. This, not the Vectra assignment, records external ownership |
 | `run_investigation` | Execute Investigation Query SQL pivots (used via `vectra-hunt`) |
 | `get_investigation_results` | Page through SQL results |
-| `get_investigation_schema` / `get_investigation_sql_reference` | Inspect tables / SQL grammar before authoring queries |
+| `list_investigation_tables` / `get_table_schema` | Confirm a table exists on this tenant and read its live fields before authoring queries |
+| `get_investigation_sql_reference` | SQL grammar. `get_investigation_schema` remains as a static fallback when live discovery is unavailable |
 
 If MCP is not connected, point the user at `install/<HOST>.md` before
 proceeding.

@@ -227,7 +227,7 @@ FROM m365.sharepoint._all
 WHERE dt > date_add('hour', -{hours_back}, now())
   AND timestamp BETWEEN date_add('hour', -{hours_back}, now()) AND now()
   AND (operation = 'SharingInvitationCreated' OR operation = 'AnonymousLinkCreated'
-       OR operation = 'AddedToSecureLink' OR CONTAINS(operation, 'Sharing'))
+       OR operation = 'AddedToSecureLink' OR LOWER(operation) LIKE '%sharing%')
 ORDER BY timestamp DESC LIMIT {limit}
 ```
 

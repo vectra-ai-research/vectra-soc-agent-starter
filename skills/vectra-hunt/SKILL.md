@@ -71,7 +71,10 @@ provides the tools used to execute every query in this skill:
 |----------|---------|
 | `run_investigation` | Submit Investigation Query SQL, returns a `request_id` |
 | `get_investigation_results` | Poll / fetch results for a `request_id`, page through large result sets |
-| `get_investigation_schema` | Inspect available tables / columns before authoring SQL |
+| `list_investigation_tables` | Which tables exist on this tenant, and the `sql_name` to write after `FROM` |
+| `get_table_schema` | Live fields and types for one table (use `name_contains` to narrow large tables) |
+| `list_investigation_schemas` | Every table that has a schema (global, not per tenant; a schema does not prove the table is queryable here) |
+| `get_investigation_schema` | Static fallback copy of the schema, for tenants where live discovery is unavailable. It lags the API. |
 | `get_investigation_sql_reference` | Look up the SQL grammar (functions, time helpers, etc.) supported by Investigation Query |
 
 Schemas for every queryable table live as MCP resources at
