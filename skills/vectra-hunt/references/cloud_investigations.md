@@ -83,6 +83,156 @@ ORDER BY timestamp DESC LIMIT {limit}
 
 - `AND LOWER(user_identity.arn) LIKE LOWER('%{identity}%')`
 
+
+### Credential replay (recipes 6 to 10)
+
+Temporary credentials (`ASIA` keys) stolen from a workload and replayed from
+elsewhere. Run these together: first sighting per key, the client behind it,
+role probing, a secret sweep, and use from outside AWS. A replayed key has a
+public source that precedes its first on-host use and a client fingerprint the
+workload never produces. Report a sweep as *probable access, disclosure not
+proven* unless response data confirms values were returned.
+
+### 6. First sighting of a temporary key, per source
+
+**When to use:** A key was used somewhere it should not have been. For each
+`ASIA` key, find the earliest sighting from each source. A public address that
+precedes the key's first appearance on its own host is the replay signature:
+the credential was used before the workload it was issued to used it.
+```sql
+SELECT user_identity.access_key_id AS key_id, source_ip_address AS src_ip,
+       min(timestamp) AS first_seen, max(timestamp) AS last_seen, count(*) AS events
+FROM aws.cloudtrail._all
+WHERE dt > date_add('hour', -{hours_back}, now())
+  AND timestamp BETWEEN date_add('hour', -{hours_back}, now()) AND now()
+  AND user_identity.access_key_id LIKE 'ASIA%'
+GROUP BY user_identity.access_key_id, source_ip_address
+ORDER BY key_id, first_seen
+LIMIT {limit}
+```
+**Reading it:** Per key, read the rows in `first_seen` order. Compare the
+earliest source with where the key's role normally runs. Add
+`AND user_identity.access_key_id = '{key_id}'` to follow one key.
+
+### 7. Client fingerprint per temporary key
+
+**When to use:** Two sources claim the same credential. Workload credentials
+have a stable client signature (a platform agent or SDK from a private
+address). A different SDK, language runtime or operating system from a public
+address is a different operator.
+```sql
+SELECT user_identity.access_key_id AS key_id, user_agent,
+       source_ip_address AS src_ip, count(*) AS events
+FROM aws.cloudtrail._all
+WHERE dt > date_add('hour', -{hours_back}, now())
+  AND timestamp BETWEEN date_add('hour', -{hours_back}, now()) AND now()
+  AND user_identity.access_key_id LIKE 'ASIA%'
+GROUP BY user_identity.access_key_id, user_agent, source_ip_address
+ORDER BY key_id, events DESC
+LIMIT {limit}
+```
+**Reading it:** The `user_agent` string is also the cleanest cross-case link:
+the same client fingerprint on two cases is a `behavior` bridge fact in a
+connected case file.
+
+### 8. Denied AssumeRole burst
+
+**When to use:** Role enumeration or attempted privilege expansion. Volume and
+cadence are the signal: hundreds of denials inside a couple of minutes from one
+source is automation.
+```sql
+SELECT source_ip_address AS src_ip, user_identity.arn AS principal,
+       date_trunc('minute', timestamp) AS minute, count(*) AS denied
+FROM aws.cloudtrail._all
+WHERE dt > date_add('hour', -{hours_back}, now())
+  AND timestamp BETWEEN date_add('hour', -{hours_back}, now()) AND now()
+  AND event_name = 'AssumeRole' AND error_code IS NOT NULL
+  AND source_ip_address NOT LIKE '%.amazonaws.com'
+GROUP BY source_ip_address, user_identity.arn, date_trunc('minute', timestamp)
+HAVING count(*) > {threshold}
+ORDER BY denied DESC
+LIMIT {limit}
+```
+**Reading it:** The `NOT LIKE '%.amazonaws.com'` line matters. Without it, AWS
+services calling on a customer's behalf (their `source_ip_address` is a service
+hostname) dominate the top rows. Choose `{threshold}` above the tenant's normal
+automation; 20 per minute is a starting point, not a rule.
+
+**Known gap:** on the live run `principal` came back empty for the top rows, so
+`user_identity.arn` does not identify the caller on denied AssumeRole events.
+Add `user_identity.access_key_id` to the select and group by to attribute the
+burst. That variant has not been run.
+
+### 9. Decrypting parameter sweep
+
+**When to use:** Secret discovery. Many distinct parameter reads that request
+decryption, from one source in a short window, is a sweep.
+```sql
+SELECT source_ip_address AS src_ip, user_identity.arn AS principal,
+       count(DISTINCT request_parameters) AS distinct_requests,
+       min(timestamp) AS first_seen, max(timestamp) AS last_seen
+FROM aws.cloudtrail._all
+WHERE dt > date_add('hour', -{hours_back}, now())
+  AND timestamp BETWEEN date_add('hour', -{hours_back}, now()) AND now()
+  AND event_source = 'ssm.amazonaws.com'
+  AND event_name IN ('GetParameter', 'GetParameters', 'GetParametersByPath')
+  AND request_parameters LIKE '%withDecryption%true%'
+GROUP BY source_ip_address, user_identity.arn
+HAVING count(DISTINCT request_parameters) > {threshold}
+ORDER BY distinct_requests DESC
+LIMIT {limit}
+```
+**Reading it, and what it cannot tell you:**
+
+- **Confirm the pattern before trusting an empty result.** Run the control
+  below once per tenant. The `request_parameters` text format (and so the
+  `LIKE` pattern) is unverified; CloudTrail records the flag as `withDecryption: true`,
+  but the exact serialization in this table has not been confirmed against
+  real rows. The pattern avoids double quotes because the Investigate tool
+  forbids them.
+- **An empty `error_code` is not proof that values were returned.** In a
+  documented case, `response_elements` was not retrievable, so the sweep was
+  "probable access, disclosure not proven". Report it as exactly that, and
+  contain as if disclosed.
+
+Control query (does this data class exist at all?):
+```sql
+SELECT event_name, event_source, request_parameters, error_code
+FROM aws.cloudtrail._all
+WHERE dt > date_add('day', -7, now())
+  AND timestamp BETWEEN date_add('day', -7, now()) AND now()
+  AND event_source = 'ssm.amazonaws.com' AND event_name LIKE 'GetParameter%'
+LIMIT 5
+```
+
+### 10. Temporary credentials used from outside AWS
+
+**When to use:** Candidate list of workload credentials used from addresses
+that are neither private nor AWS service hosts. This finds the replay; it does
+not decide it.
+```sql
+SELECT user_identity.arn AS principal, source_ip_address AS src_ip, user_agent,
+       count(*) AS events, min(timestamp) AS first_seen
+FROM aws.cloudtrail._all
+WHERE dt > date_add('hour', -{hours_back}, now())
+  AND timestamp BETWEEN date_add('hour', -{hours_back}, now()) AND now()
+  AND user_identity.type = 'AssumedRole'
+  AND user_identity.access_key_id LIKE 'ASIA%'
+  AND source_ip_address NOT LIKE '%.amazonaws.com'
+  AND source_ip_address NOT LIKE '10.%'
+  AND source_ip_address NOT LIKE '192.168.%'
+GROUP BY user_identity.arn, source_ip_address, user_agent
+ORDER BY events DESC
+LIMIT {limit}
+```
+**Reading it:** Expect legitimate noise. On a live tenant the top rows were
+vendor audit and posture roles assumed from the vendor's own addresses, at
+thousands of events each. Volume is the wrong sort: a replayed workload role
+usually has *few* events from a source and a client fingerprint that differs
+from the role's normal one. Re-sort by `first_seen`, or exclude known vendor
+roles by name, before reading it. Private ranges `172.16.0.0/12` are not
+excluded above; add them if the tenant uses them.
+
 ---
 
 ## Entra ID Sign-ins — `entra.signins._all`

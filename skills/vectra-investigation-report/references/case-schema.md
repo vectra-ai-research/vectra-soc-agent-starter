@@ -243,6 +243,87 @@ quiet about what it skipped.
 Any key beginning `_` is ignored, so `_comment` is a safe place for a note to
 the next reader of the case file.
 
+## Optional: connecting cases, completeness, and leads
+
+Three additions for investigations that span more than one case. All are
+optional, and a case file without them renders as before.
+
+> **Server version.** These fields need a server build that includes the
+> renderer change. An older server ignores unknown fields without a warning, so
+> a case file using them renders *without* them rather than failing.
+
+### `completeness` on evidence rows
+
+How much of a query's answer the investigation actually saw. It is a different
+axis from a gap `outcome` (what was done about a question) and from `coverage`
+(which workflow rules ran).
+
+```jsonc
+"evidence": [
+  { "id": "E1", "what": "...", "grade": "decisive",
+    "completeness": { "state": "complete", "returned": 62, "total": 62 } },
+  { "id": "E2", "what": "...", "grade": "supporting",
+    "completeness": { "state": "partial", "reason": "row_cap", "returned": 1000 } },
+  { "id": "E3", "what": "...",
+    "completeness": { "state": "unknown", "reason": "timeout" } }
+]
+```
+
+`state` is `complete`, `partial` or `unknown`. `reason` is required unless the
+state is `complete`: `row_cap`, `timeout`, `lookup_error`, `wrong_time_slice`,
+`outcome_conflict` or `other`. `returned`, `total` and `detail` are optional;
+`total` is often unknown because a cap hid it. Gaps may carry an `evidence`
+list of the evidence ids they rest on.
+
+A Completeness column appears in the evidence table only when at least one row
+carries the field.
+
+### `connections`
+
+Which other cases this one is linked to, and the facts that link them. The case
+file's own `verdict` is the **combined** verdict for the connected set.
+
+```jsonc
+"connections": {
+  "basis": "Linked by shared infrastructure and client behavior, not by time.",
+  "related": [
+    { "entity": "Second instance key", "tenant": { "label": "example-tenant.us1" },
+      "verdict": "TP-High", "reference": "investigation_1000002" }
+  ],
+  "bridge": [
+    { "kind": "infrastructure", "fact": "Same external source `203.0.113.50`", "provenance": ["E1", "E2"] },
+    { "kind": "behavior", "fact": "Same client fingerprint", "provenance": ["E2"] },
+    { "kind": "temporal", "fact": "Same 48 hours", "provenance": ["E1"] }
+  ]
+}
+```
+
+`kind` is `infrastructure`, `identity`, `account`, `behavior` or `temporal`.
+**Time proximity alone does not link two cases.** A `temporal` fact may be
+recorded, but it never counts toward the minimum of two distinct non-temporal
+kinds.
+
+Renders as "Why these cases belong together", above the decision tree.
+
+### `leads`
+
+Something seen during the work and deliberately **not** attached to the chain.
+`ruled_out` holds rejected hypotheses; a lead is still open. It is the guard
+against merging two cases because they sit near each other.
+
+```jsonc
+"leads": [
+  { "id": "L1", "title": "Snapshot discovery denied from a second address",
+    "time": "13 Mar 03:48", "provenance": ["9000003"],
+    "why_separated": "No matching key, source IP or corroborating row.",
+    "would_link_if": "A re-run for the right time slice shows a matching key." }
+]
+```
+
+`would_link_if` is the sibling of `would_change_if`: a lead with no stated link
+condition is a loose end. Leads render after the sequence and are excluded from
+the diagram and the headline figures.
+
 ## Text
 
 Every string is HTML-escaped, then three markup tokens are applied:
@@ -280,6 +361,15 @@ Backslashes follow JSON rules, so a Windows path needs doubling twice —
 - `surfaces` or `survives` given as anything but a list. `surfaces` being a
   list is the entire point of the field: one credential holding four control
   planes is what makes an incident an identity incident
+- an evidence `completeness` with a `state` or `reason` outside its set, a
+  `partial` or `unknown` state with no `reason`, `returned` greater than
+  `total`, or `complete` with `returned` not equal to `total`
+- a gap whose `evidence` names an id that is not an evidence row
+- `connections` with no `related` or no `bridge`, a related case with no
+  `tenant.label` (R6 applied to the link), a bridge fact with no `provenance`,
+  or fewer than two distinct non-temporal bridge kinds
+- a lead with no `id` (or a duplicate), `title`, `why_separated`,
+  `would_link_if` or `provenance`
 
 **Warns** (renders, prints to stderr, and shows the warnings in the report
 itself so they cannot be missed):
@@ -292,6 +382,13 @@ itself so they cannot be missed):
   what makes the section change the operator's action
 - an `entity.kind` of `account` with no `identities` block, which is almost
   always an oversight: the subject of the report is a credential
+- a `decisive` evidence row that is not `complete`, a `NO DATA` gap citing
+  non-complete evidence, or a `load_bearing` decision resting on non-complete
+  evidence: an absence is only a finding when the query was complete
+- a related case in a different tenant: IDs are not comparable across tenants,
+  so the bridge has to rest on addresses, fingerprints or names
+- a related case with a more severe verdict than this case: the verdict on a
+  connected case is the combined one, and a decision should say why it is milder
 
 ## Notes on the identity fields
 

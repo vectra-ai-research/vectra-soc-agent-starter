@@ -102,14 +102,16 @@ comprehension failure observed in real use:
 | Headline figures | `headline` | Three numbers survive a skim; paragraphs do not |
 | Relationship diagram | `diagram` | Prose describing a graph is the hardest thing to read; the shape goes **above** the narrative so the reader confirms it rather than assembling it |
 | Identities involved | `identities` | The credential is usually what the incident is *about*. One account on four control planes is a table row; as a sentence it gets skimmed |
+| Connected cases | `connections` | Two reports about one operation read as two incidents. Each linking fact carries provenance, and at least two must be of different non-temporal kinds, because proximity in time is not a link |
 | Composition | `composition` | Individually low-scoring detections compose into a critical entity; the sequence is the signal |
 | Sequence | `timeline` | Graded, so the reader has permission not to read all of it |
+| Leads kept separate | `leads` | Something seen and deliberately not attached to the chain, with why, and what would link it. Guards against merging cases that merely sit near each other |
 | What is established | `established` | Collapsed by default — progressive disclosure for a human, not just for a model |
 | What the sweep found | `sweep` | On six investigations, looking beyond the detections changed the answer **six times** |
 | Considered and not established | `ruled_out` | A report that only lists what it confirmed reads as more certain than it is |
 | Open questions | `gaps` | Each with an outcome, so a gap is a worked task rather than a shrug |
 | What would settle the rest | `next_steps` | Hands the next analyst a starting point |
-| Evidence | `evidence` | The audit trail for every claim above |
+| Evidence | `evidence` | The audit trail for every claim above. Each row may carry `completeness`: a truncated or timed-out query must not look like a full one |
 
 ## Identity is a subject, not an attribute
 
@@ -223,6 +225,27 @@ task, not a caveat — attempt it before reporting it:
   query** before writing it up as an absence
 - `BLOCKED` — permission or scope error. Quote the scope verbatim
 - `OUT OF REACH` — no connected telemetry could answer it. Name what would
+
+## Completeness, connections and leads
+
+Three optional fields for investigations that span more than one case. The
+contract is in [`references/case-schema.md`](references/case-schema.md) and a
+worked example is
+[`examples/connected-credential-replay.json`](examples/connected-credential-replay.json).
+
+- **`completeness`** goes on an evidence row whenever the query behind it could
+  have been capped, timed out or covered the wrong window. A `NO DATA` gap is
+  only a finding if the query it rests on was `complete`. The renderer warns
+  when a decisive row, or a load-bearing decision, rests on anything less.
+- **`connections`** links this case to others. The link needs two kinds of
+  shared fact that are not time: a shared address and a shared client
+  fingerprint, say. The case's `verdict` is then the combined one. Do not
+  merge two cases because they were close in time.
+- **`leads`** holds what you saw and chose not to attach, with `why_separated`
+  and `would_link_if`. Prefer a lead to a forced merge.
+
+These fields need a server build that includes them. On an older server they
+are ignored silently, so check the report shows the sections you filled.
 
 ## The diagram
 

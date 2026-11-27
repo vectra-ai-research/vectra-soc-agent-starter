@@ -244,6 +244,30 @@ alone.
 
 ---
 
+## Linking two cases: two kinds of shared fact
+
+An investigation sometimes meets another one that looks like the same
+operation. This is guidance, not a numbered rule: the seven above are fixed
+because the report accounts for each of them.
+
+Link two cases only when they share facts of **at least two different kinds**
+that are not time:
+
+- **infrastructure**: the same external address, domain or certificate
+- **identity**: the same credential, role or session cluster
+- **account**: the same account or environment
+- **behavior**: the same client fingerprint, tooling or technique
+
+Closeness in time is worth recording and never counts. If only one kind is
+shared, keep the cases separate and record the second as a lead with the
+condition that would link it. A link also needs the tenant of both cases (R6):
+across tenants, entity and detection IDs are not comparable, so the link has to
+rest on addresses, fingerprints or names. When cases are linked, the verdict is
+the combined one, and it should not be milder than a member's without a
+decision that says why.
+
+---
+
 ## When to escalate from this workflow
 
 - Confirmed kill-chain across multiple categories → **TP-High**,
