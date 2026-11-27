@@ -248,9 +248,12 @@ the next reader of the case file.
 Three additions for investigations that span more than one case. All are
 optional, and a case file without them renders as before.
 
-> **Server version.** These fields need a server build that includes the
-> renderer change. An older server ignores unknown fields without a warning, so
-> a case file using them renders *without* them rather than failing.
+> **Server version.** These fields ship in server 1.0.1. Earlier builds,
+> including the `1.0.1-rc.1` tag, ignore unknown fields without a warning, so a
+> case file using them renders *without* them rather than failing. The internal
+> channel does not change its version string, so confirm by rendering
+> `examples/connected-credential-replay.json` and checking that the sections
+> appear.
 
 ### `completeness` on evidence rows
 
