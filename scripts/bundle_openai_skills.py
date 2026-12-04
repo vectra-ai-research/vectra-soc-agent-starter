@@ -66,6 +66,7 @@ INCLUDE = [
     "vectra-reports-mcp",
     "vectra-pcap",
     "virustotal",
+    "vectra-note-writing",
 ]
 
 EXCLUDE = {
@@ -101,6 +102,8 @@ DISPLAY = {
                     "Packet-level evidence for a Vectra network detection"),
     "virustotal": ("VirusTotal Enrichment",
                    "IOC reputation lookup for corroborating Vectra findings"),
+    "vectra-note-writing": ("Vectra Note Writing",
+                            "Readable, correctly formatted notes written to Vectra entities"),
 }
 
 

@@ -28,6 +28,7 @@ Descriptions are trigger-shaped ("Use when…"), not feature-shaped.
 | [`vectra-reports-mcp`](skills/vectra-reports-mcp/SKILL.md) | Same named-report trigger, executed via MCP (no Python needed). Not for investigation — those go to `vectra-hunt`. |
 | [`vectra-pcap`](skills/vectra-pcap/SKILL.md) | A Vectra network detection ID and the user wants the underlying packets. |
 | [`virustotal`](skills/virustotal/SKILL.md) | Enrich an IOC (hash / IP / domain / URL) with VirusTotal reputation. |
+| [`vectra-note-writing`](skills/vectra-note-writing/SKILL.md) | You are about to call `create_entity_note`, or the user asks to record findings, a verdict or an action in Vectra. Load it first so the note renders readably. |
 
 When a request is Vectra-shaped and you're unsure which sub-skill fits,
 load `vectra-investigator` first — it routes for you.

@@ -98,7 +98,7 @@ The **Vectra MCP server** must be connected. Required tools:
 | `add_member_to_group` | Propose adding a shared value (IP/domain/host/account) to an existing group — draft only, human-in-the-loop |
 | `close_detections` | Propose closing one or more detections with a reason (`remediated` / `benign`) — draft only, human-in-the-loop. Takes a list; pass a single-element list to close one. All IDs in a call share the same reason, so group by reason |
 | `reopen_detections` | Propose re-opening previously closed detections — draft only, human-in-the-loop. Re-opening triggers a rescore, so entity urgency may change. Not to be confused with the `open_detections` report data source, which *lists* currently-open detections |
-| `create_entity_note` | Propose persisting a verdict to the entity — draft only, human-in-the-loop. Appends, so read existing notes first ([verdict-framework.md](references/verdict-framework.md#persisting-the-verdict)) |
+| `create_entity_note` | Propose persisting a verdict to the entity — draft only, human-in-the-loop. Appends, so read existing notes first ([verdict-framework.md](references/verdict-framework.md#persisting-the-verdict)). Format the note per the `vectra-note-writing` skill: Markdown with blank lines between blocks, or it renders as one paragraph |
 | `set_detection_workflow_state` | Propose linking detections to the external ticket that owns the work (`external_reference_id`) and setting `investigation_status` — draft only, human-in-the-loop. This, not the Vectra assignment, records external ownership |
 | `run_investigation` | Execute Investigation Query SQL pivots (used via `vectra-hunt`) |
 | `get_investigation_results` | Page through SQL results |

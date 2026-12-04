@@ -116,6 +116,11 @@ DEFAULT_SKILLS = [
     # namespace is invisible in the picker, so an unprefixed name appears as a
     # bare generic entry competing with every other plugin's skills.
     "vectra-investigation-report",
+    # Formats every note written to a Vectra entity. Ships by default because
+    # the investigator proposes create_entity_note in the normal flow, and
+    # without this skill the note renders as one unbroken paragraph in the
+    # Vectra UI (blank lines add no gap there).
+    "vectra-note-writing",
 ]
 
 # A plugin with four or more files under `skills/*/scripts/` installs, reports

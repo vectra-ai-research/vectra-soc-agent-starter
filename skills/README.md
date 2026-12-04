@@ -27,7 +27,8 @@ skills/
 ├── vectra-reports/          # Canned analytic reports — Python / REST API (authoritative defs)
 ├── vectra-reports-mcp/      # Same canned reports, executed via MCP (definitions/ + reference/ symlink into vectra-reports/)
 ├── vectra-pcap/             # Detection PCAP retrieval (MCP) + local tshark triage
-└── virustotal/              # VirusTotal IOC enrichment (Bash adapter)
+├── virustotal/              # VirusTotal IOC enrichment (Bash adapter)
+└── vectra-note-writing/     # Formats notes written to Vectra entities so they read cleanly in the UI
 ```
 
 Each `SKILL.md` starts with YAML frontmatter (`name`, `description`); the
