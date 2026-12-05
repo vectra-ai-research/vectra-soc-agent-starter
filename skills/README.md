@@ -28,6 +28,7 @@ skills/
 ├── vectra-reports-mcp/      # Same canned reports, executed via MCP (definitions/ + reference/ symlink into vectra-reports/)
 ├── vectra-pcap/             # Detection PCAP retrieval (MCP) + local tshark triage
 ├── virustotal/              # VirusTotal IOC enrichment (Bash adapter)
+├── vectra-response/         # Human-in-the-loop response: verify, propose cards, execute approved actions, record
 └── vectra-note-writing/     # Formats notes written to Vectra entities so they read cleanly in the UI
 ```
 

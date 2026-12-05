@@ -67,6 +67,7 @@ INCLUDE = [
     "vectra-pcap",
     "virustotal",
     "vectra-note-writing",
+    "vectra-response",
 ]
 
 EXCLUDE = {
@@ -104,6 +105,8 @@ DISPLAY = {
                    "IOC reputation lookup for corroborating Vectra findings"),
     "vectra-note-writing": ("Vectra Note Writing",
                             "Readable, correctly formatted notes written to Vectra entities"),
+    "vectra-response": ("Vectra Response",
+                        "Verified, human-approved response actions after a Vectra verdict"),
 }
 
 

@@ -327,6 +327,71 @@ against merging two cases because they sit near each other.
 condition is a loose end. Leads render after the sequence and are excluded from
 the diagram and the headline figures.
 
+## Optional: `response` — the response plan
+
+Written by `vectra-investigator` on a TP verdict, from steps 0 to 4 of
+`vectra-response`. It renders directly after the persistence table. **Nothing
+in it executes**: a report is handed to people who were not in the session, so
+no card carries a live approve control.
+
+The field that makes the section portable is `execution.state`. Not every
+deployment has response connectors, and a plan that silently assumes one is
+wrong for the reader who has none. Each action says whether *this*
+environment could carry it out:
+
+| `execution.state` | When | Renders |
+|---|---|---|
+| `ready` | The connector tool is present and writes are enabled | "Approve in chat" and the tool name |
+| `plan-only` | The tool is present, writes are off | A disabled Approve, the reason, and the dry-run `request` |
+| `manual` | No connector for that plane | A disabled Approve, "No connector", and the `manual_step` |
+
+```jsonc
+"response": {
+  "mode": "plan-only",                       // plan-only | execute; optional
+  "connectors": [                            // what was checked; empty means none found
+    { "name": "soc-response-mcp", "planes": ["Entra ID", "M365", "Azure CP"],
+      "writes": "disabled", "detail": "read-only mode, kill switch on" }
+  ],
+  "actions": [
+    { "id": "E3", "action": "Remove consent grant", "target": "Example App, for one user",
+      "why": "Consent success 15:12:59Z, ConsentType Principal", "rests_on": ["11905"],
+      "live_state": "Grant present, one consenting user",
+      "state_source": "live",                // live | history | not verified
+      "blast_radius": "One user", "instead_of": "Blocking user consent tenant-wide",
+      "reversible": "yes",                   // yes | no | partly
+      "undo": "Re-create the grant from the captured record",
+      "execution": { "state": "plan-only", "tool": "entra_delete_consent",
+                     "reason": "read-only mode", "request": "DELETE /oauth2PermissionGrants/..." } },
+    { "id": "Z7", "action": "Disable shared-key access", "target": "examplestore",
+      "rests_on": ["11913"], "state_source": "history",
+      "execution": { "state": "manual",
+                     "manual_step": "Portal > Storage account > Configuration > Allow storage account key access: Disabled" } }
+  ],
+  "not_proposed": [
+    { "id": "Z1", "action": "Remove Key Vault role assignment",
+      "reason": "The role write was denied by Azure Policy. Nothing was granted.", "rests_on": ["11910"] }
+  ]
+}
+```
+
+`instead_of` names the blunt action the card replaces. It is what makes the
+plan read as surgical rather than timid, so write it on every card.
+
+`not_proposed` is as important as the actions. It is what stops a responder
+from undoing something that never happened.
+
+**Refused:** an action without `id`, `action`, `target` or `execution.state`;
+a state, `state_source` or `reversible` outside its set; a `manual` action
+with no `manual_step`; a `ready` or `plan-only` action with no `tool`; a
+`not_proposed` entry with no `reason`.
+
+**Warned:** an action with no `rests_on`; a `ready` action whose state was not
+read live; a `ready` action under `mode: plan-only`; an irreversible action
+with no `undo`; actions on a BTP or NMD verdict; a block with no actions and
+nothing not proposed.
+
+Worked example: [`../examples/oauth-mailbox-response.json`](../examples/oauth-mailbox-response.json).
+
 ## Text
 
 Every string is HTML-escaped, then three markup tokens are applied:

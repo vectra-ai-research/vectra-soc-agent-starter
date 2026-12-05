@@ -28,6 +28,7 @@ Descriptions are trigger-shaped ("Use when…"), not feature-shaped.
 | [`vectra-reports-mcp`](skills/vectra-reports-mcp/SKILL.md) | Same named-report trigger, executed via MCP (no Python needed). Not for investigation — those go to `vectra-hunt`. |
 | [`vectra-pcap`](skills/vectra-pcap/SKILL.md) | A Vectra network detection ID and the user wants the underlying packets. |
 | [`virustotal`](skills/virustotal/SKILL.md) | Enrich an IOC (hash / IP / domain / URL) with VirusTotal reputation. |
+| [`vectra-response`](skills/vectra-response/SKILL.md) | A TP verdict exists and the user asks what to do, or to contain, remediate or respond (revoke sessions, remove a consent or inbox rule, rotate keys, kill a process). Verifies what actually happened, proposes one approval card per action, executes only approved cards through configured connectors. |
 | [`vectra-note-writing`](skills/vectra-note-writing/SKILL.md) | You are about to call `create_entity_note`, or the user asks to record findings, a verdict or an action in Vectra. Load it first so the note renders readably. |
 
 When a request is Vectra-shaped and you're unsure which sub-skill fits,
@@ -84,6 +85,7 @@ then hand off:
 
 | Intent | Resolver | Action |
 |--------|----------|--------|
+| Response after an investigation | `vectra-investigator` (verdict and evidence) | `vectra-response` (verify, propose, approve, execute, record) |
 | PCAP request without a detection ID | `vectra-investigator` (resolve ID from entity + type + time) | `vectra-pcap` |
 | Hunt hit needs external reputation on resulting IPs / domains / hashes | `vectra-hunt` | `virustotal` (corroboration; never overrides the behavioural verdict) |
 | TI report contains file hashes, mutexes, or registry keys (no Vectra coverage) | `vectra-hunt` (document the gap) | `virustotal` for hashes; flag EDR / SIEM as the missing surface |

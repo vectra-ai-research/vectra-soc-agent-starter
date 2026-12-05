@@ -47,6 +47,14 @@ The data and SQL detail is delegated to other skills:
 - **External IOC reputation** →
   [`virustotal`](../virustotal/SKILL.md) (corroboration only,
   never overrides the behavioural verdict).
+- **Response after a TP verdict** →
+  [`vectra-response`](../vectra-response/SKILL.md). When the user asks
+  what to do next, or to contain or remediate, hand the verdict and
+  its evidence over. It verifies each foothold, proposes one approval
+  card per action, and never acts without a yes. An entity deep-dive
+  that ends TP also carries the **response context** into the report
+  (read-only, whatever connectors exist): see step 7 of the deep-dive
+  pipeline.
 
 > **Universal SOC rules** (read-only by default, human-in-the-loop
 > for mutations, scope discipline, evidence preservation, output

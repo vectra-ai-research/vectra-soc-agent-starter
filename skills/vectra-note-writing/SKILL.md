@@ -116,23 +116,23 @@ Four parts, in this order. Drop a part if it has nothing to say. Every
 
 &nbsp;
 
-Between 15:02Z and 15:52Z on Nov 29, one AWS-hosted IP (34.216.204.23) signed in to Entra with scripting tools, consented to the OAuth app Thunder Jaw Backdoor, then reached AWS and Azure Key Vault within 2 minutes.
+Between 15:02Z and 15:52Z on Nov 29, two external IPs (66.172.48.228, 34.216.204.23) signed in as this account with scripting tools, consented to the OAuth app Thunder Jaw Backdoor, added an inbox rule, then reached AWS and Azure.
 
 &nbsp;
 
 **Evidence**
-- AWS: created a user and access key (detection 11909), used the key once (denied), deleted both at 15:52:32Z
-- Azure: Key Vault Administrator granted on fic-secret-vault, secrets and storage keys read, logging disabled (11910, 11913, 11907, 11911)
-- Entra: sign-ins without MFA (11903, 11904), OAuth consent at 15:12Z (11905)
-- IP is not a Vectra host or in CloudTrail; owner not confirmed
+- Entra: sign-ins via PowerShell modules and MAAD-AF (11903, 11904); consent to Thunder Jaw Backdoor with Mail.Read at 15:12Z (11905)
+- Mailbox: inbox rule that deletes messages, created 15:29Z
+- Azure: storage keys listed successfully (11913). Key Vault role grant and logging delete were denied by Azure Policy (11910, 11911); vault secrets listed by name only
+- AWS: user and key created, key used once (denied), both deleted at 15:52:32Z
 
 &nbsp;
 
 **Proposed actions (none taken)**
 1. Revoke `adam_admin` Entra sessions
-2. Remove the Thunder Jaw Backdoor consent
-3. Revoke sessions on AWS role `AAD_VTL_AdministratorAccess`
-4. Remove the Key Vault role, rotate vault secrets, restore the diagnostic setting
+2. Remove the Thunder Jaw Backdoor consent and disable the app
+3. Delete the inbox rule
+4. Disable shared-key access on the storage account, or regenerate its keys
 
 &nbsp;
 

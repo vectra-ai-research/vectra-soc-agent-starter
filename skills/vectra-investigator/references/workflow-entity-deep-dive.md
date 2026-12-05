@@ -120,6 +120,16 @@ cites `sensor_name` is wrong however confidently it is written; one that cites
    [`verdict-framework.md`](verdict-framework.md). Always include the
    benign baseline (BTP), the kill-chain composition (TP), or the
    specific evidence gap (NMD).
+7. **Response context (TP-Low and TP-High only).** Run steps 0 to 4 of
+   [`vectra-response`](../../vectra-response/SKILL.md): check which
+   response connectors exist and whether they can write, verify each
+   foothold's outcome, map it to the smallest action, and order the
+   cards. Read-only: dry runs are fine for live state, nothing executes.
+   Record the result in the report's `response` block, every card with
+   its execution state (`ready`, `plan-only`, `manual`) and every
+   **Not proposed** line with the evidence that nothing needs undoing.
+   A deployment with no response connectors still gets the full plan,
+   as manual steps. Skip this step on BTP and NMD.
 
 ---
 
@@ -206,7 +216,9 @@ credential reset would **not** remove:
   reaches it
 
 Each one changes the recommended action. Record them, with what they survive,
-in the `persistence` block of the investigation report.
+in the `persistence` block of the investigation report. Each persistence entry
+should then have a matching action (or a Not proposed line) in the `response`
+block, so the reader can see how every surviving foothold is removed.
 
 ### Impossible timing means the credential was already held
 

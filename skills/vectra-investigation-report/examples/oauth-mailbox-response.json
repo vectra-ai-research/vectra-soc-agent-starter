@@ -1,0 +1,105 @@
+{
+  "schema": 1,
+  "_comment": "A lab storyline, run 2026-12-04 against a demo tenant, with the response block filled from live dry runs. It shows all three execution states: plan-only (connector present, writes disabled), manual (no connector for that plane) and ready is shown in the tests instead, because the lab ran with writes off. The not_proposed list is as important as the actions: two detections were denied attempts and one AWS foothold had already been removed.",
+
+  "entity": { "name": "adam_admin@fictotech.com", "kind": "account", "id": 2554, "note": "10 active detections" },
+  "tenant": { "label": "respond-03", "url": "https://205698292167.uw2.portal.vectra.ai" },
+  "generated": "2026-12-04T19:45Z",
+  "verdict": { "code": "TP-High" },
+
+  "answer": "An admin account was used from two attacker IPs to consent a mail-reading OAuth app, hide all incoming mail with inbox rules, read a storage account's keys and plant a short-lived AWS IAM user; two further Azure writes were denied by policy.",
+
+  "next_action": "Revoke the account's sessions, remove the OAuth grant and disable the app, delete the 56 mail-deleting inbox rules, and turn off shared-key access on `customer3197datastore`. Do **not** disable the account: every foothold has a smaller action that removes it.",
+
+  "identities": [
+    { "name": "adam_admin@fictotech.com", "id": "528f98b1-f6e1-4e9b-a2e7-539457bdf00c", "surfaces": ["Entra ID", "M365", "Azure CP", "AWS (federated)"], "privilege": "Global admin; AWS AdministratorAccess via SAML role", "role": "compromised" }
+  ],
+
+  "persistence": [
+    { "mechanism": "OAuth grant to Thunder Jaw Backdoor", "surface": "Entra ID", "survives": ["password reset", "session revocation"], "removal": "Delete the grant (E3); disable the app (E4)", "provenance": "11905" },
+    { "mechanism": "56 inbox rules deleting all incoming mail", "surface": "Exchange Online", "survives": ["password reset", "session revocation"], "removal": "Delete the rules (M2)", "provenance": "m365.exchange New-InboxRule" },
+    { "mechanism": "Storage account keys read", "surface": "Azure storage", "survives": ["password reset", "session revocation", "OAuth removal"], "removal": "Disable shared-key access (Z7), then rotate keys", "provenance": "11913" }
+  ],
+
+  "response": {
+    "mode": "plan-only",
+    "connectors": [
+      { "name": "soc-response-mcp", "planes": ["Entra ID", "M365", "Azure CP"], "writes": "disabled", "detail": "read-only mode, kill switch on" }
+    ],
+    "actions": [
+      { "id": "E1", "action": "Revoke sessions", "target": "adam_admin@fictotech.com",
+        "why": "Sign-ins from 66.172.48.228 and 34.216.204.23, last at 15:52:44Z", "rests_on": ["11904", "11903", "entra.signins"],
+        "live_state": "Sessions valid from 2026-11-13, before the attack, so tokens from Nov 29 are live", "state_source": "live",
+        "blast_radius": "The user signs in again", "instead_of": "Disabling the account", "reversible": "yes", "undo": "None needed",
+        "execution": { "state": "plan-only", "tool": "entra_revoke_sessions", "reason": "read-only mode", "request": "POST /users/528f98b1-f6e1-4e9b-a2e7-539457bdf00c/revokeSignInSessions" } },
+      { "id": "E3", "action": "Remove consent grant", "target": "Thunder Jaw Backdoor, for adam_admin only",
+        "why": "Consent success 15:12:59Z, ConsentType Principal, OnBehalfOfAll False, scope Mail.Read offline_access", "rests_on": ["11905", "entra.directoryaudits"],
+        "live_state": "Grant present, one consenting user", "state_source": "live",
+        "blast_radius": "One user", "instead_of": "Blocking user consent tenant-wide", "reversible": "yes", "undo": "Re-create the grant from the captured record",
+        "execution": { "state": "plan-only", "tool": "entra_delete_consent", "reason": "read-only mode", "request": "DELETE /oauth2PermissionGrants/igmCh94UTUKeW6czYjAMkukHDbxyzM5Oq6pcH2A8pJ-xmI9S4fabTqLnU5RXvfAM" } },
+      { "id": "E4", "action": "Disable app", "target": "Thunder Jaw Backdoor",
+        "why": "Tenant-owned app, attacker sign-in through it from 34.216.204.23", "rests_on": ["11905", "entra.signins"],
+        "live_state": "accountEnabled true, not Microsoft first-party", "state_source": "live",
+        "blast_radius": "Every user of this one app", "instead_of": "Blocking all third-party apps", "reversible": "yes", "undo": "PATCH accountEnabled=true",
+        "execution": { "state": "plan-only", "tool": "entra_disable_service_principal", "reason": "read-only mode", "request": "PATCH /servicePrincipals/8782098a-14de-424d-9e5b-a73362300c92 accountEnabled=false" } },
+      { "id": "M2", "action": "Delete inbox rules", "target": "56 identical rules on adam_admin",
+        "why": "New-InboxRule 15:29:08Z from 66.172.48.228 with DeleteMessage and no conditions", "rests_on": ["m365.exchange New-InboxRule"],
+        "live_state": "56 rules, delete and stop processing, no conditions: all incoming mail is deleted", "state_source": "live",
+        "blast_radius": "The user starts receiving mail again", "instead_of": "Resetting the mailbox", "reversible": "yes", "undo": "56 per-rule records in the connector audit log",
+        "execution": { "state": "plan-only", "tool": "m365_delete_inbox_rule", "reason": "read-only mode", "request": "56 x DELETE /users/adam_admin@fictotech.com/mailFolders/inbox/messageRules/{id}" } },
+      { "id": "Z7", "action": "Disable shared-key access", "target": "customer3197datastore",
+        "why": "LISTKEYS Success at 15:52:46Z from 34.216.204.23", "rests_on": ["11913", "azurecp.operations"],
+        "live_state": "Shared key on, public network access on, keys not rotated since 2025-11-10", "state_source": "live",
+        "blast_radius": "Callers still using account keys or key-signed SAS", "instead_of": "Regenerating keys, which is irreversible", "reversible": "yes", "undo": "PATCH allowSharedKeyAccess=true",
+        "execution": { "state": "plan-only", "tool": "azure_disable_shared_key", "reason": "read-only mode", "request": "PATCH .../storageAccounts/customer3197datastore allowSharedKeyAccess=false" } },
+      { "id": "W5", "action": "Review AWS federated access", "target": "Role AAD_VTL_AdministratorAccess in account 073942728427",
+        "why": "AWS sign-in through SSO at 15:41:53Z, then CreateUser and CreateAccessKey from the same IP", "rests_on": ["11909", "aws.cloudtrail"],
+        "live_state": "From CloudTrail history only; no AWS read connector for this account", "state_source": "history",
+        "blast_radius": "None until a change is chosen", "instead_of": "Revoking every session on the role", "reversible": "yes",
+        "execution": { "state": "manual", "reason": "no AWS connector for account 073942728427", "manual_step": "In IAM, confirm user alex_admin@fictotech.com-154729 no longer exists and note the role's maximum session duration; E1 stops new federated sign-ins" } }
+    ],
+    "not_proposed": [
+      { "id": "Z1", "action": "Remove Key Vault role assignment", "reason": "The role assignment write on fic-secret-vault at 15:52:42Z was denied by Azure Policy. Nothing was granted.", "rests_on": ["11910", "azurecp.operations"] },
+      { "id": "Z5", "action": "Restore diagnostic settings", "reason": "The delete on customer3197datastore at 15:52:45Z failed. Logging is still on.", "rests_on": ["11911", "azurecp.operations"] },
+      { "id": "Z9", "action": "Rotate Key Vault secrets", "reason": "Only SecretList ran. Names were exposed, no values were read.", "rests_on": ["azurecp.operations"] },
+      { "id": "W1, W3", "action": "Deactivate AWS key, delete IAM user", "reason": "The attacker deleted both at 15:52:32Z.", "rests_on": ["aws.cloudtrail"] }
+    ]
+  },
+
+  "diagram": {
+    "nodes": [
+      { "id": "adam", "label": "adam_admin", "sublabel": "Global admin", "role": "subject" },
+      { "id": "ip1", "label": "66.172.48.228", "sublabel": "PowerShell, MAAD-AF", "role": "attacker" },
+      { "id": "ip2", "label": "34.216.204.23", "sublabel": "Azure CLI, AWS SSO", "role": "attacker" },
+      { "id": "app", "label": "Thunder Jaw Backdoor", "sublabel": "OAuth app", "role": "external" },
+      { "id": "mbx", "label": "Mailbox", "sublabel": "56 delete rules", "role": "victim" },
+      { "id": "sa", "label": "customer3197datastore", "sublabel": "keys read", "role": "victim" },
+      { "id": "aws", "label": "AWS 073942728427", "sublabel": "IAM user, removed", "role": "victim" }
+    ],
+    "edges": [
+      { "from": "ip1", "to": "adam", "label": "signs in" },
+      { "from": "ip2", "to": "adam", "label": "signs in" },
+      { "from": "adam", "to": "app", "label": "consents" },
+      { "from": "adam", "to": "mbx", "label": "rules" },
+      { "from": "adam", "to": "sa", "label": "ListKeys" },
+      { "from": "adam", "to": "aws", "label": "federates" }
+    ]
+  },
+
+  "timeline": [
+    { "time": "15:02Z", "title": "PowerShell sign-ins", "lane": "Identity", "provenance": "11904", "grade": "supporting", "detail": "Azure AD, Exchange, Teams and Azure PowerShell from 66.172.48.228" },
+    { "time": "15:12Z", "title": "OAuth consent to Thunder Jaw Backdoor", "lane": "Identity", "provenance": "11905", "grade": "decisive", "detail": "Mail.Read and offline_access, for this user only" },
+    { "time": "15:29Z", "title": "Inbox rule created", "lane": "Mailbox", "provenance": "m365.exchange", "grade": "decisive", "detail": "`DeleteMessage`, no conditions" },
+    { "time": "15:48Z", "title": "AWS IAM user and key created", "lane": "AWS", "provenance": "11909", "grade": "supporting", "detail": "Both deleted at 15:52:32Z" },
+    { "time": "15:52Z", "title": "Azure burst: ListKeys succeeded, two writes denied", "lane": "Azure CP", "provenance": "11913", "grade": "decisive", "detail": "Key Vault role write and diagnostic-settings delete both denied by policy" }
+  ],
+
+  "evidence": [
+    { "id": "11905", "what": "OAuth consent, Principal, Mail.Read", "source": "entra.directoryaudits", "grade": "decisive" },
+    { "id": "m365.exchange", "what": "New-InboxRule with DeleteMessage, no conditions", "source": "run_investigation", "grade": "decisive" },
+    { "id": "11913", "what": "LISTKEYS Success on customer3197datastore", "source": "azurecp.operations", "grade": "decisive" },
+    { "id": "11910, 11911", "what": "Both writes Failure with policy deny", "source": "azurecp.operations", "grade": "decisive" },
+    { "id": "11909", "what": "CreateUser, CreateAccessKey, then deletes", "source": "aws.cloudtrail", "grade": "supporting" },
+    { "id": "dry runs", "what": "Live state and requests for E1, E3, E4, M2, Z7", "source": "soc-response-mcp (dry_run)", "grade": "supporting" }
+  ]
+}

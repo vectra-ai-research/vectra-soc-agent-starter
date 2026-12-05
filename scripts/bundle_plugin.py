@@ -121,6 +121,10 @@ DEFAULT_SKILLS = [
     # without this skill the note renders as one unbroken paragraph in the
     # Vectra UI (blank lines add no gap there).
     "vectra-note-writing",
+    # Proposes response actions after a TP verdict. Ships by default because
+    # "what do we do now?" follows the verdict in the same session. Read-only
+    # until the operator maps connector tools; every action needs approval.
+    "vectra-response",
 ]
 
 # A plugin with four or more files under `skills/*/scripts/` installs, reports
