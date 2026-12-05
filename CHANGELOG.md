@@ -10,6 +10,7 @@ Pairs with the `vectra-ai-mcp-server` changelog. 1.1.0-rc.2 is the last release 
 - `vectra-response` skill: human-in-the-loop response after a TP verdict. Verifies each foothold with read-only Investigate queries before proposing (Azure `Start` versus result rows, Policy denies, `SecretList` versus `SecretGet`, consent scope and type, every sign-in source, inbox rule history), shows one proposal card per action, executes only approved cards through operator-mapped connector tools, verifies, and records a Vectra note. Phase 1: no write connector ships; unmapped actions get a manual step. Registered in `AGENTS.md`, the README, the skills README, and both bundle scripts.
 
 ### Changed
+- `scripts/update-internal.sh` also installs `soc-response-mcp` from the `internal` branch (read-only until configured; a failure warns and does not block the server and skills update).
 - `vectra-investigator`: an entity deep-dive that ends TP now carries response context into the report (step 7): `vectra-response` steps 0 to 4, read-only, with each card's execution state. `vectra-response` gains a connector check (step 0) and the `ready`, `plan-only` and `manual` states; `vectra-investigation-report` documents the `response` block, with a worked example in `examples/oauth-mailbox-response.json`.
 - `vectra-investigator`: the `create_entity_note` step now points at `vectra-note-writing`.
 - `vectra-investigator`: hands a TP verdict to `vectra-response` when the user asks what to do next.

@@ -1,5 +1,6 @@
 #!/bin/sh
-# Update both halves of the internal channel: the MCP server and the skills.
+# Update the internal channel: the MCP server, the response connector
+# (soc-response-mcp) and the skills.
 #
 # Why this script exists rather than a one-line instruction
 # ---------------------------------------------------------
@@ -21,6 +22,7 @@ set -eu
 
 BRANCH="${VECTRA_CHANNEL:-internal}"
 SERVER_REPO="https://github.com/vectra-ai-research/vectra-ai-mcp-server"
+RESPONSE_REPO="https://github.com/vectra-ai-research/soc-response-mcp"
 
 # Resolve the repo root from this script's own location, so the script works
 # from any working directory.
@@ -49,6 +51,21 @@ uv tool install --force --refresh \
 
 after=$(vectra-mcp --version 2>/dev/null || echo "FAILED")
 echo "server after:  $after"
+echo
+
+# The response connector (soc-response-mcp). Installing it changes nothing in
+# a tenant: it is read-only unless SOCR_MODE=write is set in your client config.
+# A failure here (for example no access to the private repo) warns and carries
+# on, so it never blocks the server and skills update.
+echo "response connector: soc-response-mcp"
+if uv tool install --force --refresh \
+    --from "git+${RESPONSE_REPO}@${BRANCH}" \
+    soc-response-mcp; then
+    echo "response connector: $(uv tool list 2>/dev/null | grep -i '^soc-response-mcp' || echo 'installed')"
+else
+    echo "WARNING: could not install soc-response-mcp (private repo access?)." >&2
+    echo "Server and skills are unaffected. Continuing." >&2
+fi
 echo
 
 # The skills half. --ff-only so a dirty working tree fails loudly instead of
