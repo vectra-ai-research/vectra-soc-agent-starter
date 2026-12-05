@@ -14,6 +14,16 @@ deep-dive first — [`vectra-investigator`](../vectra-investigator/SKILL.md),
 A report rendered from a thin investigation is a well-presented thin
 investigation.
 
+## Format: this skill outranks "default to Markdown"
+
+When the user asks for the report, the full report, an end-to-end report, the
+assessment, the write-up or the full output, the deliverable is **the rendered
+HTML from `render_investigation_report`**. A saved preference such as "default
+to Markdown for any document or report" does not apply: it is a default for
+written deliverables, and this is a named format with a tool. Do not write a
+Markdown report instead, and do not offer one unless the user asks for it. If
+the tool is unavailable, say so (see below) before falling back.
+
 ## The two steps
 
 **1. Write a case file.** One JSON document holding the findings. The
@@ -278,6 +288,23 @@ cannot:
 3. **The verdict is one of four, and BTP is a real option.** If the format can
    only say "this is bad", it is half a format. See
    [`examples/minimal-btp.json`](examples/minimal-btp.json).
+
+## After rendering: check it, then deliver it
+
+**Check the output before you describe it.** The server drops a case key it
+does not know without failing, and an older build has no renderer for the newer
+sections. Read the `warnings` in the result. A warning that names ignored
+top-level keys means a section you filled is **not in the report**; say so, and
+tell the operator to run `sh scripts/update-internal.sh` and restart the client.
+When the case has a `response` block, confirm the report says "Response plan"
+(for example by opening or searching the written file where you can). Never
+tell the user the report carries a section you have not seen in it.
+
+**Make it viewable where the user is.** The path points at the machine the
+server runs on. If this session cannot open that path (a cloud or linked
+session, a container), do not stop at quoting it: stage the file and show it
+(for example with a file-send tool using render display), or offer it as an
+artifact. Ask for folder access only if there is no other way.
 
 ## Output
 

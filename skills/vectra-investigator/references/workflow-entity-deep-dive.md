@@ -130,6 +130,15 @@ cites `sensor_name` is wrong however confidently it is written; one that cites
    **Not proposed** line with the evidence that nothing needs undoing.
    A deployment with no response connectors still gets the full plan,
    as manual steps. Skip this step on BTP and NMD.
+8. **Deliver the report when asked.** If the user asked for a report, the
+   full or end-to-end report, a write-up, the assessment or the full
+   output, load [`vectra-investigation-report`](../../vectra-investigation-report/SKILL.md)
+   and render it. The deliverable is the rendered HTML, **not a Markdown
+   file**, whatever default-format preference the user has saved. Then
+   check the render (warnings, and that the Response plan section is
+   present) before you describe it, and make the file viewable in this
+   session. If the user did not ask for a report, answer in the reply and
+   offer the report in one line.
 
 ---
 

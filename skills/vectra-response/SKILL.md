@@ -49,6 +49,17 @@ Run once per entity. Steps 0 to 4 are read-only.
    | `plan-only` | The tool is present but writes are off, or Response mode is plan-only | The dry-run request and live state; no approve |
    | `manual` | No tool for that plane | The exact manual step; live state marked `history` or `not verified` |
 
+   **Tell the user the connector's state before the cards.** Call the
+   connector's `server_status` first and say what it returned in one
+   line: mode, whether writes are enabled, kill switch. If every card is
+   `plan-only`, say why (for example "connector mode is read-only, kill
+   switch on") and who changes it: it is a setting on the connector
+   (`SOCR_MODE`, `SOCR_KILL_SWITCH` in its client config), not on the
+   user's Vectra or tenant account. A user with respond access who sees
+   no live approve control otherwise assumes something is broken. In a
+   report, cards never carry a live approve control; approval happens in
+   this chat.
+
    A missing connector is never a reason to drop a card. The card still says
    what to do, with the manual step.
 1. **Collect footholds.** From the entity's detections, list each concrete

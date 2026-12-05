@@ -329,6 +329,14 @@ the diagram and the headline figures.
 
 ## Optional: `response` — the response plan
 
+> **Server version.** The `response` block needs a server build that includes
+> the response renderer (the `internal` channel after 1.1.0-rc.2; not rc.2).
+> A build without it renders the report *without* the section. Builds with the
+> unknown-key warning say so in `warnings`; older ones say nothing, so after
+> rendering confirm "Response plan" is in the output, or render
+> `examples/oauth-mailbox-response.json` as a canary.
+
+
 Written by `vectra-investigator` on a TP verdict, from steps 0 to 4 of
 `vectra-response`. It renders directly after the persistence table. **Nothing
 in it executes**: a report is handed to people who were not in the session, so
