@@ -24,7 +24,7 @@ When the orchestrator picks a workflow, load the matching row's files
 | Workflow | Required references |
 |----------|--------------------|
 | Queue Triage | `workflow-queue-triage.md` |
-| Entity Deep-Dive | `workflow-entity-deep-dive.md` |
+| Entity Deep-Dive | `workflow-entity-deep-dive.md`, `brief-format.md` |
 | Single-Detection Pivot | `workflow-detection-pivot.md`, `playbooks-overview.md`, **plus** the matching `playbook-<category>.md` (Exfiltration → `playbook-exfiltration.md`; LM/Recon → `playbook-lateral-movement.md`; others land in `playbooks-overview.md`) |
 | TI-Driven Hunt | `workflow-ti-hunt.md` (then routes into `vectra-hunt` references) |
 | Ad-Hoc Investigation Query | `workflow-ad-hoc-query.md` (then routes into `vectra-hunt` references) |

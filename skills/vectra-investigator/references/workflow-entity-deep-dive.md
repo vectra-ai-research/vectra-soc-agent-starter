@@ -130,7 +130,12 @@ cites `sensor_name` is wrong however confidently it is written; one that cites
    **Not proposed** line with the evidence that nothing needs undoing.
    A deployment with no response connectors still gets the full plan,
    as manual steps. Skip this step on BTP and NMD.
-8. **Deliver the report when asked.** If the user asked for a report, the
+8. **Write the brief.** Every deep-dive ends with the brief in the reply,
+   in the shape of [`brief-format.md`](brief-format.md): Situation, Timeline,
+   What stands out, How to resolve, Likely benign if. It comes first, whether
+   or not a report was asked for, and it states which claims are verified and
+   which are history only.
+9. **Deliver the report when asked.** If the user asked for a report, the
    full or end-to-end report, a write-up, the assessment or the full
    output, load [`vectra-investigation-report`](../../vectra-investigation-report/SKILL.md)
    and render it. The deliverable is the rendered HTML, **not a Markdown
