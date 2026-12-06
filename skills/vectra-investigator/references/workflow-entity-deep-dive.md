@@ -116,10 +116,31 @@ cites `sensor_name` is wrong however confidently it is written; one that cites
    DNS via [`vectra-hunt`](../../vectra-hunt/SKILL.md) recipes (host
    sessions, host DNS, host Kerberos, etc.) and look for shape
    changes.
+5b. **Fix the data horizon, and check it is still current.** Record the
+   time you are writing (UTC, to the minute) and the newest event you
+   actually read: the entity's latest detection `last_timestamp` and the
+   newest sign-in or audit row. Both go in the case: `generated` is the full
+   UTC timestamp (`2026-12-06T13:54Z`, not a date), and the brief and the
+   report's `answer` say "as of <time>". Re-read `get_detection_summary` /
+   `list_entity_detections` for the entity **just before you present the
+   response cards**; if a detection was seen after your data horizon, the
+   activity is ongoing: re-run the affected queries and say "active now" at
+   the top. A conclusion such as "no activity since <date>" is a statement
+   about the horizon, so word it that way. Investigations take minutes, and
+   an attacker working on a schedule does not wait for the report.
 6. **Verdict per entity** using
    [`verdict-framework.md`](verdict-framework.md). Always include the
    benign baseline (BTP), the kill-chain composition (TP), or the
    specific evidence gap (NMD).
+6b. **Count the runs.** When the same sequence appears more than once
+   (same addresses, same tools, same app or key names, same hour of day), the
+   count and dates are part of the headline: "ran 3 times: 22 Nov, 29 Nov,
+   6 Dec". Look back past the detections to the audit tables, because an
+   earlier run may have raised nothing. Per-run markers (an exec-env or
+   user-agent suffix that changes each run, a generated username suffix) are
+   evidence of scripted runs; cite them. A stated pattern may say when the
+   next run is due, as a pattern with its count ("Sundays, 3 of 3"), never
+   as a forecast.
 7. **Response context (TP-Low and TP-High only).** Run steps 0 to 4 of
    [`vectra-response`](../../vectra-response/SKILL.md): check which
    response connectors exist and whether they can write, verify each

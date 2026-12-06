@@ -14,7 +14,7 @@ Use these five headings, in this order, in prose and short lists. Target 250 to
 
 ### Situation
 
-Three or four sentences. Who or what, which surfaces, when, the sequence in
+Three or four sentences, starting with the data horizon ("As of 13:54 UTC 6 Dec"). Who or what, which surfaces, when, how many runs, the sequence in
 one line, and the verdict with its confidence. Name the one thing that most
 changes how worried to be. If the data cannot distinguish an attack from an
 authorized exercise, say so here, not at the end.
@@ -68,8 +68,9 @@ line about the report after it, never instead of it.
   otherwise." Do not hedge the response because of it.
 - **Say what you could not read.** One clause is enough ("AWS live state not
   read: SSO expired").
-- **Do not predict.** "Could run again" is fine. A date from two data points
-  is not.
+- **Patterns, not forecasts.** "Ran on three Sundays" is a pattern; say it
+  with its count. "Will run on 6 Dec" is a forecast; do not. The horizon rule
+  matters more: write "no activity after <time>", never "no activity".
 - **Plain text identifiers.** UTC times. No JSON, no tool names except where an
   analyst needs them to repeat a query.
 

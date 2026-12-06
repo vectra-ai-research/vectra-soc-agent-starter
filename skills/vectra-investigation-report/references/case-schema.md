@@ -168,7 +168,7 @@ quiet about what it skipped.
     "note": "10 detections"      // free text for the subtitle line
   },
   "tenant": { "url": "https://109796245472.ew1.portal.vectra.ai" },
-  "generated": "2026-09-02T18:00Z",
+  "generated": "2026-09-02T18:00Z",   // full UTC timestamp: when the data was read, not just the date
 
   "headline": [                  // three works well; more crowds
     { "value": "4", "label": "hosts in the chain",

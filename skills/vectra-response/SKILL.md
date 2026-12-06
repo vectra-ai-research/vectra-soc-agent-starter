@@ -80,6 +80,12 @@ Run once per entity. Steps 0 to 4 are read-only.
    then the persistence (rules, apps, roles), then the data-plane secrets
    (keys). Revoking a cloud role while the Entra session is live lets the
    attacker re-assume it.
+4b. **Re-check currency.** Live state ages in hours. Immediately before the
+   cards, re-read the newest detection time for the entity and the state of
+   every AWS user, key, role session and rule your plan depends on. A foothold
+   created after your first read (a second IAM user and key from a later run)
+   gets its own card; a card whose target has changed is re-verified, not
+   shown from memory. State the data horizon on the card list.
 5. **Show the cards** ([`proposal-card.md`](references/proposal-card.md)) and
    **stop**. Wait for an answer per card: approve, skip, or dry-run.
 6. **Execute** an approved card with exactly one connector tool call. No
