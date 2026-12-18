@@ -124,6 +124,12 @@ Confidence is three values rather than a percentage on purpose: a model asked
 for a number will produce one, and it will mean nothing. The useful question a
 reviewer asks is *"should I spend my attention here"*, which has three answers.
 
+> **R8 (peer comparison) and the renderer.** The server's rule set is still
+> R1 to R7: a `satisfies` or `coverage` key of `R8` is refused as unknown.
+> Until the server lists R8, record the peer comparison in a decision node (in
+> `rests_on`, as evidence rows) and name it in the `answer` or `sweep`, without
+> tagging `R8`.
+
 ## Expected: `coverage` — which workflow rules ran
 
 The seven numbered rules in

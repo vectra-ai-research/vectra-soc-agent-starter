@@ -4,6 +4,10 @@ Pairs with the `vectra-ai-mcp-server` changelog. 1.1.0-rc.2 is the last release 
 
 ## Unreleased
 
+- Investigation method (new `vectra-investigator/references/investigation-method.md`): fixed baseline sweep over the entity's full observed window before detection pivots; one recorded answer per kill-chain stage, with `list_triage_rules` under defence evasion; outward pivot from every identity; test a lead when one query can settle it; working ledger that the case is built from; prior-work check with timestamped report names and a what-changed list; second-agent verification pass; coverage self-check before render.
+- New rule R8 in the deep-dive workflow: peer comparison before any volume or tunnel claim; general knowledge is not evidence. Renderer enforcement (R8 as a known rule; refusing undispositioned detections, uncited headline figures and unanswered stages) is a server change, not yet done.
+- `evals/golden-web01.md`: golden regression case with eight required findings.
+
 ### Added
 - `vectra-note-writing` skill: formats notes written to Vectra hosts and accounts so they read cleanly in the Vectra UI (layout, length, and the spacing rules the panel needs). Registered in `AGENTS.md`, the README, the skills README, and both bundle scripts.
 

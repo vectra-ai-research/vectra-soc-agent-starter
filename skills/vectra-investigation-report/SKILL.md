@@ -37,7 +37,7 @@ render_investigation_report(case=<the case JSON as text>)
 ```
 
 It returns the path to a written HTML file, plus its size, a sha256, and any
-warnings. **Give the operator that path** — the report is 25–30 KB of markup
+warnings. Pass a timestamped `filename` (`Investigation-Report-<entity>-<YYYYMMDDTHHMMZ>.html`) so an earlier report on the same entity is never overwritten; see [`investigation-method.md`](../vectra-investigator/references/investigation-method.md) §7. **Give the operator that path** — the report is 25–30 KB of markup
 and re-emitting it through the conversation costs more than the investigation
 did.
 
@@ -75,6 +75,17 @@ was sent to look at their network instead of at their connector list.
 A wrong diagnosis is more expensive than no diagnosis, because it is
 actionable. If you cannot see the tool, the only thing you know is that you
 cannot see the tool.
+
+## Before rendering: coverage
+
+"No warnings" does not mean the case is complete: the renderer does not yet
+refuse a missing kill-chain stage, an undispositioned open detection or a
+headline figure with no evidence row. Run the coverage self-check and the
+verification pass in `investigation-method.md` §8 and §9 first, and say in the
+report what they found. List every open detection ID on the entity with its
+disposition (verdict-bearing, benign or context), and state the kill-chain
+stage answers in `sweep` / `gaps`. If an earlier report exists, include what
+changed since it.
 
 ## Non-negotiables
 
