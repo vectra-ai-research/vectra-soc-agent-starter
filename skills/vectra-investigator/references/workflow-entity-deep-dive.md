@@ -115,7 +115,10 @@ cites `sensor_name` is wrong however confidently it is written; one that cites
 3b. **Baseline sweep before any pivot.** Run the fixed pass over the entity's
    full observed window (HTTP, SMB both directions, Kerberos, DCE-RPC,
    RDP/WinRM, outbound by bytes) per [`investigation-method.md`](investigation-method.md)
-   §1, before any query narrowed by a detection.
+   §1, before any query narrowed by a detection. **Delegate the heavy
+   queries to subagents** with the fixed return format in method §10, and write
+   each result to the ledger as it returns. Checkpoint the case at each stage
+   boundary and re-read the ledger after any compaction (method §11).
 4. **Per detection, open the matching `playbook-<category>.md`** in
    this folder (catalogue:
    [`playbooks-overview.md`](playbooks-overview.md)). Run the pivot

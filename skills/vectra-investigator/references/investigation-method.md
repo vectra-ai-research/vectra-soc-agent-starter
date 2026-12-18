@@ -8,7 +8,8 @@ uninterrupted run.
 
 Sections: 1 baseline sweep · 2 kill-chain stages · 3 peer comparison and
 evidence rules · 4 identity pivot · 5 test a lead · 6 working ledger · 7 prior
-work · 8 verification pass.
+work · 8 verification pass · 9 coverage self-check · 10 delegate the heavy
+queries · 11 surviving compaction.
 
 ---
 
@@ -166,3 +167,72 @@ still miss half the chain. Check these yourself and say what you found:
 - Every claim of volume or tunnel has its R8 comparison.
 
 "No warnings" from the renderer is not a coverage statement.
+
+---
+
+## 10. Delegate the heavy queries to subagents
+
+Investigation queries return many rows, and a deep-dive runs dozens of them.
+The main thread's context fills, gets compacted, and loses detail. So keep raw
+rows out of it: **delegate any step that returns many rows to a subagent** (the
+Agent tool, when the client has one) and take back a short, fixed-shape result.
+If no subagent tool exists, run the queries yourself, keep results to
+aggregates, and write each to the ledger immediately.
+
+**Delegate:**
+
+- each baseline sweep surface in section 1 (HTTP, SMB, Kerberos and DCE-RPC,
+  RDP and WinRM, outbound by bytes): one subagent per surface or per two;
+- each identity pivot in section 4: one per account;
+- control queries for empty results (R3) and the peer comparisons in section 3;
+- the verification pass in section 8 (already a separate agent).
+
+**Keep in the main thread:** the kill-chain reasoning, the verdict, the
+response cards (`vectra-response`), anything that writes (notes, assignments,
+response actions), and the final case and brief. These need the whole picture,
+and the writes need the human's approval.
+
+**Brief each subagent** with: the entity and tenant (R6), the question, the
+window, the tables or recipes to use, and the return format below. Tell it that
+it is read-only, must not write notes or change state, tries each question at
+most twice (R4), and must not infer anything it did not read.
+
+**Required return format** (the main agent pastes each query into the ledger):
+
+```
+QUESTION:  <the question it was asked>
+FINDING:   <one to three lines; "none" if nothing; no general-knowledge claims>
+QUERIES:   one row each: tool/table | window | rows returned | cap | truncated?
+FACTS:     the rows the finding rests on: detection IDs, timestamps, addresses,
+           account names, byte counts (verbatim, up to ~10 lines)
+CONTROL:   for any empty result: the control query and what it returned (R3)
+UNVERIFIED: anything it believes but did not read
+```
+
+A subagent that returns prose with no query rows is not accepted: send it back
+for the queries. A result whose rows equal the cap is **truncated**, and the
+ledger says so.
+
+**Limits.** The Investigate API takes about five submissions a minute, so run
+at most three or four subagents at once. Each costs its own tokens (150,000 to
+210,000 for a full per-entity run), so delegate to protect the main context,
+not to save money, and do not delegate a single quick query.
+
+## 11. Surviving compaction
+
+Plan for the context to be compacted at least once.
+
+1. **Write as you go.** Append each result to the ledger the moment it returns
+   (section 6). Never hold findings only in the conversation.
+2. **Checkpoint the case.** At each stage boundary (section 2), write the case
+   JSON built so far next to the ledger
+   (`Case-<entity>-<tenant>-<YYYYMMDDTHHMMZ>.json`). A half-finished case on
+   disk survives; a half-finished case in context does not.
+3. **After a compaction, re-read before doing anything.** The first action is
+   to read the ledger and the latest case checkpoint, then list the stages that
+   have no answer and continue from there. Do not rebuild from the summary: it
+   drops row counts, caps, windows and exact IDs.
+4. **Say so.** If a compaction happened, the report records it ("context was
+   compacted once; the case was rebuilt from the ledger"). If the ledger is
+   missing or incomplete after one, say which parts are unreconstructed and
+   re-run those queries.
